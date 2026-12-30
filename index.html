@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOBIZONE2BD - Inventory PDF Converter</title>
+  <!-- PDF.js for reading PDF in browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- jsPDF & AutoTable for generating PDF report -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a2c47;
+      --accent: #3b6ea5;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 800; letter-spacing: 1px; color: var(--primary); font-size: 18px; }
+    .badge {
+      background: #e2ebf5; color: var(--accent);
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    }
+    main { max-width: 960px; margin: 28px auto; padding: 0 16px; }
+    h1 { font-size: 30px; margin: 10px 0 6px; color: var(--primary); }
+    h1 span { color: var(--accent); }
+    p.sub { color: var(--muted); margin-top: 0; margin-bottom: 24px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .upload-box {
+      border: 2px dashed #cbd5e1; border-radius: 12px; padding: 30px;
+      text-align: center; background: #f8fafc; margin-bottom: 16px;
+    }
+    input[type="file"] { font-size: 15px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      background: var(--primary); color: #fff; border: none;
+      padding: 12px 20px; border-radius: 10px; font-size: 15px;
+      font-weight: 600; cursor: pointer; flex: 1; min-width: 180px;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: var(--accent); }
+    button.success { background: #15803d; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .msg {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; display: none;
+    }
+    .msg.error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; display: block; }
+    .msg.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; display: block; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--primary); }
+    .brand-section { margin-top: 20px; }
+    .brand-title {
+      background: var(--primary); color: #fff; padding: 8px 14px;
+      border-radius: 8px 8px 0 0; font-weight: 700; display: flex; justify-content: space-between;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .qty { text-align: center; font-weight: 700; width: 70px; }
+    .cond { width: 110px; }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .tag.used { background: #fef3c7; color: #92400e; }
+    .tag.ob { background: #e0e7ff; color: #3730a3; }
+    .tag.new { background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">MOBIZONE2BD</div>
+  <div class="badge">VERCEL EDITION • NO SLEEP</div>
+</header>
+
+<main>
+  <div class="badge">PRIVATE INVENTORY TOOL</div>
+  <h1>Inventory PDF <span>Converter</span></h1>
+  <p class="sub">আপনার Raw Inventory Valuation PDF আপলোড করুন। একই পণ্য একত্র করে Brand ও Condition অনুযায়ী সাজানো রিপোর্ট তৈরি হবে।</p>
+
+  <div class="card">
+    <div class="upload-box">
+      <input type="file" id="pdfInput" accept=".pdf" />
+      <p style="color:#64748b; font-size:13px; margin:10px 0 0;">Text-based PDF • সরাসরি ব্রাউজারে প্রসেস হবে</p>
+    </div>
+
+    <div class="btn-row">
+      <button id="processBtn">রিপোর্ট তৈরি করুন</button>
+      <button id="downloadPdfBtn" class="secondary" disabled>PDF ডাউনলোড</button>
+      <button id="downloadCsvBtn" class="success" disabled>Excel (CSV) ডাউনলোড</button>
+    </div>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+
+  <div id="resultArea" class="card" style="display:none;">
+    <div class="stats">
+      <div class="stat-box"><div class="stat-label">মোট ব্র্যান্ড</div><div class="stat-val" id="statBrands">0</div></div>
+      <div class="stat-box"><div class="stat-label">মোট ইউনিক পণ্য</div><div class="stat-val" id="statUnique">0</div></div>
+      <div class="stat-box"><div class="stat-label">মোট স্টক (Qty)</div><div class="stat-val" id="statQty">0</div></div>
+    </div>
+    <div id="tablesContainer"></div>
+  </div>
+</main>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  let groupedData = {}; // { Brand: [ { name, condition, qty } ] }
+
+  function detectBrand(name) {
+    const n = name.toLowerCase();
+    if (n.includes('apple') || n.includes('iphone') || n.includes('ipad') || n.includes('airpod') || n.includes('macbook') || n.includes('watch series')) return 'Apple';
+    if (n.includes('galaxy') || n.includes('samsung')) return 'Samsung';
+    if (n.includes('anker')) return 'Anker';
+    if (n.includes('blackberry')) return 'BlackBerry';
+    if (n.includes('redmi') || n.includes('xiaomi') || n.includes('poco')) return 'Xiaomi / Redmi';
+    if (n.includes('oneplus')) return 'OnePlus';
+    if (n.includes('motorola') || n.includes('moto ')) return 'Motorola';
+    if (n.includes('nothing') || n.includes('cmf')) return 'Nothing';
+    if (n.includes('pixel') || n.includes('google')) return 'Google Pixel';
+    if (n.includes('realme')) return 'Realme';
+    if (n.includes('vivo') || n.includes('iqoo')) return 'Vivo';
+    if (n.includes('oppo')) return 'Oppo';
+    if (n.includes('huawei') || n.includes('honor')) return 'Huawei / Honor';
+    if (n.includes('infinix') || n.includes('tecno') || n.includes('itel')) return 'Infinix / Tecno / Itel';
+    return 'Other / Accessories';
+  }
+
+  function detectCondition(name) {
+    const n = name.toLowerCase();
+    if (n.includes('open box') || /\bob\b/i.test(name)) return 'Open Box';
+    if (n.includes('used') || n.includes('pre-owned') || n.includes('second hand')) return 'Used';
+    return 'New / Regular';
+  }
+
+  function cleanProductName(raw) {
+    // Remove extra spaces and duplicate "·" repeated titles like "Anker 20W · Anker 20W · 20W"
+    let s = raw.replace(/\s*[—–\-]\s*$/, '').trim();
+    const parts = s.split(/\s*[·•]\s*/).map(p => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      // If second part starts with or matches first part, keep the most informative unique parts
+      const first = parts[0];
+      const second = parts[1];
+      if (second.toLowerCase().includes(first.toLowerCase()) || first.toLowerCase().includes(second.toLowerCase())) {
+        const rest = parts.slice(2).filter(p => !second.toLowerCase().includes(p.toLowerCase()));
+        return [second.length >= first.length ? second : first, ...rest].join(' · ');
+      }
+    }
+    return s;
+  }
+
+  function isIgnoredLine(line) {
+    const l = line.toLowerCase();
+    if (!l || l.length < 2) return true;
+    return (
+      l.includes('inventory valuation') ||
+      l.includes('qty on hand') ||
+      l.includes('stock value') ||
+      l.includes('expires') ||
+      l.includes('business.eminencesoftware.net') ||
+      l.includes('gmail.com') ||
+      l.startsWith('product') && l.includes('qty') ||
+      /^\d+\/\d+$/.test(l) ||
+      /^\+880/.test(l) ||
+      /^lots\b/.test(l)
+    );
+  }
+
+  async function extractRowsFromPdf(file) {
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const rows = [];
+
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+
+      // Group text items by Y coordinate (same visual row)
+      const linesMap = {};
+      for (const item of content.items) {
+        const str = item.str.trim();
+        if (!str) continue;
+        const y = Math.round(item.transform[5] / 4) * 4;
+        if (!linesMap[y]) linesMap[y] = [];
+        linesMap[y].push({ x: item.transform[4], str });
+      }
+
+      // Sort rows top-to-bottom
+      const ys = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+      const orderedLines = ys.map(y =>
+        linesMap[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()
+      );
+
+      let pendingName = '';
+      for (const line of orderedLines) {
+        if (isIgnoredLine(line)) continue;
+
+        // Match line ending with optional dash/expires and a number (Qty)
+        const match = line.match(/^(.+?)\s+(?:[—–\-]\s+)?(\d{1,4})$/);
+        if (match) {
+          let prod = match[1].trim();
+          const qty = parseInt(match[2], 10);
+
+          if (pendingName && prod.length < 25) {
+            prod = pendingName + ' ' + prod;
+            pendingName = '';
+          } else {
+            pendingName = '';
+          }
+
+          if (prod.length >= 3 && qty > 0) {
+            rows.push({ rawName: prod, qty });
+          }
+        } else {
+          // Multi-line product name continuation
+          pendingName = pendingName ? pendingName + ' ' + line : line;
+        }
+      }
+    }
+    return rows;
+  }
+
+  function showMsg(text, type) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = text;
+    el.className = 'msg ' + type;
+  }
+
+  document.getElementById('processBtn').addEventListener('click', async () => {
+    const fileInput = document.getElementById('pdfInput');
+    if (!fileInput.files.length) {
+      showMsg('দয়া করে আগে একটি PDF ফাইল নির্বাচন করুন।', 'error');
+      return;
+    }
+
+    try {
+      showMsg('PDF পড়া হচ্ছে...', 'ok');
+      const rows = await extractRowsFromPdf(fileInput.files[0]);
+
+      if (!rows.length) {
+        showMsg('PDF থেকে পণ্যের সারি পড়া যায়নি। ফাইলটি text-based PDF কি না যাচাই করুন।', 'error');
+        return;
+      }
+
+      // Group duplicate items
+      const merged = {};
+      let totalQty = 0;
+      for (const r of rows) {
+        const cleanName = cleanProductName(r.rawName);
+        const key = cleanName.toLowerCase();
+        if (!merged[key]) {
+          merged[key] = {
+            name: cleanName,
+            brand: detectBrand(cleanName),
+            condition: detectCondition(cleanName),
+            qty: 0
+          };
+        }
+        merged[key].qty += r.qty;
+        totalQty += r.qty;
+      }
+
+      // Group by brand
+      groupedData = {};
+      Object.values(merged).forEach(item => {
+        if (!groupedData[item.brand]) groupedData[item.brand] = [];
+        groupedData[item.brand].push(item);
+      });
+
+      // Sort brands & items
+      const sortedBrands = Object.keys(groupedData).sort();
+      sortedBrands.forEach(b => groupedData[b].sort((a, b2) => a.name.localeCompare(b2.name)));
+
+      // Render UI
+      document.getElementById('statBrands').textContent = sortedBrands.length;
+      document.getElementById('statUnique').textContent = Object.keys(merged).length;
+      document.getElementById('statQty').textContent = totalQty;
+
+      const container = document.getElementById('tablesContainer');
+      container.innerHTML = '';
+
+      sortedBrands.forEach(brand => {
+        const items = groupedData[brand];
+        const bTotal = items.reduce((s, i) => s + i.qty, 0);
+        const section = document.createElement('div');
+        section.className = 'brand-section';
+
+        let rowsHtml = items.map(item => {
+          const tagCls = item.condition === 'Used' ? 'used' : (item.condition === 'Open Box' ? 'ob' : 'new');
+          return `<tr>
+            <td>${item.name}</td>
+            <td class="cond"><span class="tag ${tagCls}">${item.condition}</span></td>
+            <td class="qty">${item.qty}</td>
+          </tr>`;
+        }).join('');
+
+        section.innerHTML = `
+          <div class="brand-title"><span>${brand}</span><span>মোট: ${bTotal} টি</span></div>
+          <table>
+            <thead><tr><th>Product</th><th class="cond">Condition</th><th class="qty">Qty</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+        container.appendChild(section);
+      });
+
+      document.getElementById('resultArea').style.display = 'block';
+      document.getElementById('downloadPdfBtn').disabled = false;
+      document.getElementById('downloadCsvBtn').disabled = false;
+      showMsg(`সফল! মোট ${rows.length}টি সারি থেকে ${Object.keys(merged).length}টি ইউনিক পণ্য (মোট Qty: ${totalQty}) সাজানো হয়েছে।`, 'ok');
+    } catch (err) {
+      showMsg('সমস্যা হয়েছে: ' + err.message, 'error');
+    }
+  });
+
+  // Download CSV (Excel compatible)
+  document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+    const lines = ['Brand,Product,Condition,Qty'];
+    Object.keys(groupedData).sort().forEach(brand => {
+      groupedData[brand].forEach(item => {
+        const safeName = `"${item.name.replace(/"/g, '""')}"`;
+        lines.push(`"${brand}",${safeName},"${item.condition}",${item.qty}`);
+      });
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'MOBIZONE2BD_Stock_Report.csv';
+    a.click();
+  });
+
+  // Download PDF Report
+  document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('MOBIZONE2BD - Brand Wise Stock Report', 14, 16);
+    doc.setFontSize(10);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+
+    const body = [];
+    Object.keys(groupedData).sort().forEach(brand => {
+      const bTotal = groupedData[brand].reduce((s, i) => s + i.qty, 0);
+      body.push([{ content: `${brand} (Total: ${bTotal})`, colSpan: 3, styles: { fillColor: [26, 44, 71], textColor: 255, fontStyle: 'bold' } }]);
+      groupedData[brand].forEach(item => {
+        body.push([item.name, item.condition, String(item.qty)]);
+      });
+    });
+
+    doc.autoTable({
+      startY: 28,
+      head: [['Product', 'Condition', 'Qty']],
+      body: body,
+      theme: 'grid',
+      styles: { fontSize: 9 },
+      columnStyles: { 2: { halign: 'center', cellWidth: 20 } }
+    });
+
+    doc.save('MOBIZONE2BD_Stock_Report.pdf');
+  });
+</script>
+</body>
+</html>
