@@ -130,6 +130,7 @@
   .btn:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.4)}
   .btn.primary{background:linear-gradient(120deg,var(--navy2),var(--blue) 60%,var(--sky));box-shadow:0 14px 28px rgba(37,99,235,.35)}
   .btn.primary:hover:not(:disabled){box-shadow:0 20px 36px rgba(37,99,235,.45)}
+  .btn.view{background:linear-gradient(120deg,#4c1d95,#7c3aed 60%,#a78bfa);box-shadow:0 14px 28px rgba(124,58,237,.35)}
   .btn.pdf{background:linear-gradient(120deg,#7f1d1d,#b91c1c 60%,#ef4444);box-shadow:0 14px 28px rgba(185,28,28,.32)}
   .btn.csv{background:linear-gradient(120deg,#14532d,#15803d 60%,#22c55e);box-shadow:0 14px 28px rgba(21,128,61,.32)}
   .btn.ghost{flex:0 1 auto;min-width:0;background:transparent;color:var(--err);border:1.5px solid color-mix(in srgb,var(--err) 45%,transparent);box-shadow:none}
@@ -209,6 +210,37 @@
   html[data-theme="dark"] .tag.od{background:#831843;color:#fbcfe8}
   html[data-theme="dark"] .tag.other{background:#334155;color:#cbd5e1}
   .hidden{display:none!important}
+  /* PDF preview modal */
+  .modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px;
+    background:rgba(7,20,34,.62);backdrop-filter:blur(10px)}
+  .modal.open{display:flex;animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal-box{width:min(920px,100%);height:min(88dvh,980px);display:flex;flex-direction:column;overflow:hidden;
+    background:var(--card-solid);border:1px solid var(--border);border-radius:22px;box-shadow:0 34px 80px rgba(0,0,0,.4);
+    animation:modalIn .5s cubic-bezier(.22,1.2,.36,1)}
+  @keyframes modalIn{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--border);
+    background:linear-gradient(120deg,color-mix(in srgb,var(--blue) 9%,transparent),transparent)}
+  .modal-head .eye{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;flex:none;
+    background:linear-gradient(145deg,#4c1d95,#7c3aed 65%,#a78bfa);box-shadow:0 10px 20px rgba(124,58,237,.35)}
+  .modal-head .eye svg{width:21px;height:21px;animation:blink 3.4s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+  .modal-title{font-family:"Sora","Hind Siliguri",sans-serif;font-weight:800;font-size:16px;line-height:1.25;min-width:0}
+  .modal-file{color:var(--muted);font-size:12.5px;font-weight:700;font-family:"JetBrains Mono",monospace;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .modal-actions{display:flex;gap:9px;margin-left:auto;flex:none}
+  .modal-actions .btn{flex:none;min-width:0;padding:10px 16px;font-size:13.5px;border-radius:11px}
+  .modal-actions .btn svg{width:16px;height:16px}
+  .icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:var(--card);
+    color:var(--text);cursor:pointer;display:grid;place-items:center;transition:all .3s ease;flex:none}
+  .icon-btn:hover{transform:rotate(90deg) scale(1.06);color:var(--err)}
+  .icon-btn svg{width:18px;height:18px}
+  .modal-frame{flex:1;width:100%;border:0;background:#525659}
+  .modal-note{padding:10px 18px;font-size:12.5px;font-weight:700;color:var(--muted);border-top:1px solid var(--border);text-align:center}
+  @media(max-width:640px){
+    .modal{padding:0}.modal-box{height:100dvh;border-radius:0}
+    .modal-actions .btn span{display:none}.modal-actions .btn{padding:10px 12px}
+  }
   footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-weight:700;font-size:13px;padding:0 20px 34px}
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -266,6 +298,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         <span data-i18n="convert">Convert করুন</span>
       </button>
+      <button type="button" class="btn view" id="viewPdfBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span data-i18n="viewPdf">PDF View</span>
+      </button>
       <button type="button" class="btn pdf" id="downloadPdfBtn" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
         <span data-i18n="dlPdf">PDF Download</span>
@@ -321,6 +357,35 @@
     </section>
   </section>
 </main>
+<div class="modal" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span class="eye">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </span>
+      <div style="min-width:0">
+        <div class="modal-title" id="previewTitle" data-i18n="viewTitle">Converted PDF — Preview</div>
+        <div class="modal-file" id="previewFileName"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn view" id="previewOpenTabBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg>
+          <span data-i18n="openTab">নতুন tab-এ খুলুন</span>
+        </button>
+        <button type="button" class="btn pdf" id="previewDownloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          <span data-i18n="dlPdf">PDF Download</span>
+        </button>
+        <button type="button" class="icon-btn" id="previewCloseBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <iframe class="modal-frame" id="previewFrame" title="Converted PDF preview"></iframe>
+    <div class="modal-note" data-i18n="viewNote">এটা শুধু preview — download না করলে কিছুই save হবে না। Preview বন্ধ করলেই এই কপিটা মুছে যাবে।</div>
+  </div>
+</div>
+
 <footer data-i18n="footer">MOBIZONE2BD • Private tool — data থাকে শুধু এই tab-এর memory-তে, কোথাও save/upload হয় না।</footer>
 <script>
 'use strict';
@@ -338,7 +403,9 @@ const I18N = {
     privacy:'কোনো কিছুই save হয় না — import করে download নিন, browser/tab বন্ধ করলেই সব শেষ।',
     dropTitle:'Inventory Valuation PDF এখানে ছাড়ুন',
     dropSub:'অথবা click করে ফাইল বেছে নিন • Text-based PDF • সব processing আপনার browser-এই',
-    convert:'Convert করুন', dlPdf:'PDF Download', dlCsv:'Excel (CSV) Download', clear:'সব মুছুন',
+    convert:'Convert করুন', viewPdf:'PDF View', dlPdf:'PDF Download', dlCsv:'Excel (CSV) Download', clear:'সব মুছুন',
+    viewTitle:'Converted PDF — Preview', openTab:'নতুন tab-এ খুলুন',
+    viewNote:'এটা শুধু preview — download না করলে কিছুই save হবে না। Preview বন্ধ করলেই এই কপিটা মুছে যাবে।',
     statValue:'Total Stock Value', statQty:'Qty on Hand', statLots:'Total Lots', statSkus:'Unique SKUs',
     byBrand:'Summary by Brand', byCondition:'Summary by Condition / Tag', catalog:'Consolidated SKU Catalog',
     searchPh:'Product বা brand খুঁজুন…', thBrand:'Brand', thProduct:'Product / Variant',
@@ -362,7 +429,9 @@ const I18N = {
     privacy:'Nothing is saved — import, download, and closing the browser/tab ends everything.',
     dropTitle:'Drop the Inventory Valuation PDF here',
     dropSub:'Or click to choose a file • Text-based PDF • All processing stays in your browser',
-    convert:'Convert', dlPdf:'Download PDF', dlCsv:'Download Excel (CSV)', clear:'Clear all',
+    convert:'Convert', viewPdf:'View PDF', dlPdf:'Download PDF', dlCsv:'Download Excel (CSV)', clear:'Clear all',
+    viewTitle:'Converted PDF — Preview', openTab:'Open in new tab',
+    viewNote:'This is only a preview — nothing is saved unless you download. Closing the preview deletes this copy.',
     statValue:'Total Stock Value', statQty:'Qty on Hand', statLots:'Total Lots', statSkus:'Unique SKUs',
     byBrand:'Summary by Brand', byCondition:'Summary by Condition / Tag', catalog:'Consolidated SKU Catalog',
     searchPh:'Search product or brand…', thBrand:'Brand', thProduct:'Product / Variant',
@@ -713,7 +782,9 @@ let selectedFile=null, report=null;
 function initUi(){
   const $=id=>document.getElementById(id);
   const els={drop:$('dropZone'),input:$('pdfInput'),chip:$('fileChip'),fname:$('fileName'),fsize:$('fileSize'),
-    process:$('processBtn'),pdf:$('downloadPdfBtn'),csv:$('downloadCsvBtn'),clear:$('clearBtn'),
+    process:$('processBtn'),view:$('viewPdfBtn'),pdf:$('downloadPdfBtn'),csv:$('downloadCsvBtn'),clear:$('clearBtn'),
+    modal:$('previewModal'),frame:$('previewFrame'),previewName:$('previewFileName'),
+    previewDownload:$('previewDownloadBtn'),previewOpenTab:$('previewOpenTabBtn'),previewClose:$('previewCloseBtn'),
     msg:$('statusMsg'),note:$('exportNote'),progress:$('progress'),bar:$('progressBar'),
     result:$('resultArea'),search:$('searchInput')};
 
@@ -769,10 +840,20 @@ function initUi(){
       ?escapeHtml(t().exportAs)+' <code>'+escapeHtml(exportFileName(selectedFile.name,'pdf'))+'</code> / <code>'+escapeHtml(exportFileName(selectedFile.name,'csv'))+'</code>'
       :'';
   }
+  let previewUrl=null, previewInTab=false;
+  function closePreview(){
+    els.modal.classList.remove('open');
+    els.frame.removeAttribute('src');
+    // If the user opened it in a new tab, leave that tab's copy alive;
+    // the browser discards it when that tab closes.
+    if(previewUrl&&!previewInTab)URL.revokeObjectURL(previewUrl);
+    previewUrl=null;previewInTab=false;
+    document.body.style.overflow='';
+  }
   function resetReport(){
-    report=null;
+    report=null;closePreview();
     els.result.classList.add('hidden');
-    els.pdf.disabled=true;els.csv.disabled=true;
+    els.view.disabled=true;els.pdf.disabled=true;els.csv.disabled=true;
     els.search.value='';
   }
   function clearAll(announce){
@@ -864,7 +945,7 @@ function initUi(){
       if(!rows.length){showMsg(t().noRows,'error');return;}
       report=consolidate(rows,meta);
       renderReport(true);
-      els.pdf.disabled=false;els.csv.disabled=false;
+      els.view.disabled=false;els.pdf.disabled=false;els.csv.disabled=false;
       const warnings=[];
       if(meta.headerLots&&meta.headerLots!==report.totalLots)
         warnings.push(t().mismatch(meta.headerLots+' lots',report.totalLots+' lots'));
@@ -882,13 +963,48 @@ function initUi(){
     }
   });
 
+  function buildPdfBlob(){
+    if(!window.jspdf||!window.jspdf.jsPDF)throw new Error(t().pdfLibMissing);
+    const doc=makeReportPdf(report);
+    if(typeof doc.autoTable!=='function')throw new Error(t().pdfLibMissing);
+    return doc.output('blob');
+  }
+  function downloadBlob(blob,name){
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  els.view.addEventListener('click',()=>{
+    if(!report||!selectedFile)return;
+    try{
+      closePreview();
+      previewUrl=URL.createObjectURL(buildPdfBlob());
+      els.previewName.textContent=exportFileName(selectedFile.name,'pdf');
+      els.frame.src=previewUrl;
+      els.modal.classList.add('open');
+      document.body.style.overflow='hidden';
+    }catch(err){showMsg(t().error+(err&&err.message?err.message:err),'error');}
+  });
+  els.previewDownload.addEventListener('click',()=>{
+    if(!previewUrl||!selectedFile)return;
+    const a=document.createElement('a');
+    a.href=previewUrl;a.download=exportFileName(selectedFile.name,'pdf');
+    document.body.appendChild(a);a.click();a.remove();
+  });
+  els.previewOpenTab.addEventListener('click',()=>{
+    if(previewUrl){previewInTab=true;window.open(previewUrl,'_blank','noopener');}
+  });
+  els.previewClose.addEventListener('click',closePreview);
+  els.modal.addEventListener('click',e=>{if(e.target===els.modal)closePreview();});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&els.modal.classList.contains('open'))closePreview();
+  });
   els.pdf.addEventListener('click',()=>{
     if(!report||!selectedFile)return;
-    if(!window.jspdf||!window.jspdf.jsPDF){showMsg(t().pdfLibMissing,'error');return;}
     try{
-      const doc=makeReportPdf(report);
-      if(typeof doc.autoTable!=='function')throw new Error('autoTable missing');
-      doc.save(exportFileName(selectedFile.name,'pdf'));
+      downloadBlob(buildPdfBlob(),exportFileName(selectedFile.name,'pdf'));
     }catch(err){showMsg(t().error+(err&&err.message?err.message:err),'error');}
   });
   els.csv.addEventListener('click',()=>{
